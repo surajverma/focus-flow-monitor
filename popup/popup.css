@@ -136,7 +136,6 @@ body {
   min-height: 1.2em;
 }
 
-#current-site-status:empty,
 .pomodoro-status:empty {
   display: none;
 }
@@ -164,6 +163,17 @@ body {
 
 .site-action-button:hover {
   background: var(--pomodoro-btn-primary-hover-bg);
+}
+
+/* Outline style for the less prominent action next to the main one. */
+.site-action-button.secondary {
+  background: transparent;
+  border-color: var(--pomodoro-btn-primary-bg);
+  color: var(--pomodoro-btn-primary-bg);
+}
+
+.site-action-button.secondary:hover {
+  background: color-mix(in srgb, var(--pomodoro-btn-primary-bg) 12%, transparent);
 }
 
 .site-action-button:disabled {
@@ -556,6 +566,8 @@ body {
 }
 #pomodoro-change-phase-btn {
   background-color: var(--pomodoro-change-phase-btn-bg);
+  /* Dark text: white on this light cyan is hard to read. */
+  color: #1c1c1e;
 }
 #pomodoro-change-phase-btn:hover {
   background-color: var(--pomodoro-change-phase-btn-hover-bg);
@@ -901,11 +913,15 @@ body {
   color: var(--popup-text-primary);
 }
 
+/* Own line under the buttons, with its space kept so the card does not jump when a message appears. */
 #current-site-status {
   color: var(--popup-text-secondary);
-  flex: 0 0 auto;
+  flex: 0 0 100%;
   font-size: 0.78rem;
-  min-height: 0;
+  line-height: 1.2;
+  margin: 0;
+  min-height: 1.2em;
+  text-align: center;
   white-space: nowrap;
 }
 

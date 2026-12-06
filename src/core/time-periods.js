@@ -141,6 +141,40 @@ function getNextPeriodBoundary(period) {
   return 0;
 }
 
+/**
+ * Describe a range of days for statistics: every date in it and how many days count towards averages.
+ * @param {Date|number} startDate - First day of the range (time of day is ignored)
+ * @param {Date|number} endDate - Last day of the range, inclusive
+ * @param {Date|number} [now] - Reference "today" (defaults to now)
+ * @returns {{dateStrings: string[], elapsedDays: number}}
+ *   elapsedDays counts the days in the range up to and including today (future days are not averaged over).
+ */
+function getDateRangePeriod(startDate, endDate, now) {
+  const todayStart = getStartOfDay(now ? new Date(now) : new Date());
+  const day = new Date(getStartOfDay(new Date(startDate)));
+  const last = getStartOfDay(new Date(endDate));
+  const dateStrings = [];
+  let elapsedDays = 0;
+  while (day.getTime() <= last) {
+    dateStrings.push(getDateString(day.getTime()));
+    if (day.getTime() <= todayStart) elapsedDays++;
+    day.setDate(day.getDate() + 1);
+  }
+  return { dateStrings, elapsedDays };
+}
+
+/**
+ * Describe one calendar month for statistics (see getDateRangePeriod).
+ * @param {number} year - Full year, e.g. 2026
+ * @param {number} monthIndex - Month index, 0 (January) to 11 (December)
+ * @param {Date|number} [now] - Reference "today" (defaults to now)
+ * @returns {{dateStrings: string[], elapsedDays: number}}
+ *   elapsedDays is the full month for past months, days so far for the current month, and 0 for future months.
+ */
+function getMonthPeriod(year, monthIndex, now) {
+  return getDateRangePeriod(new Date(year, monthIndex, 1), new Date(year, monthIndex + 1, 0), now);
+}
+
 // Exports for Node.js and browser
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
@@ -152,6 +186,8 @@ if (typeof module !== 'undefined' && module.exports) {
     getHourString,
     isInCurrentPeriod,
     getNextPeriodBoundary,
+    getDateRangePeriod,
+    getMonthPeriod,
     SECONDS_PER_DAY,
     SECONDS_PER_HOUR,
   };

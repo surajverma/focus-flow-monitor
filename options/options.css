@@ -83,6 +83,12 @@ body {
   margin: 12px 0;
 }
 
+#profileList,
+#exclusionList {
+  list-style: none;
+  padding-left: 0;
+}
+
 #profileList li,
 #exclusionList li,
 #weeklySummaryTopDomains li {
@@ -93,7 +99,7 @@ body {
 }
 
 .profile-form {
-  align-items: end;
+  align-items: start;
   display: grid;
   gap: var(--spacing-md);
   grid-template-columns: minmax(170px, 0.7fr) minmax(250px, 1.2fr) minmax(180px, 0.8fr);
@@ -104,6 +110,11 @@ body {
 .profile-field-label {
   display: block;
   margin-bottom: var(--spacing-xs);
+}
+
+.profile-controls .action-button {
+  padding: 3px 10px;
+  font-size: var(--font-size-sm);
 }
 
 .profile-form-field input {
@@ -211,9 +222,15 @@ body {
   width: 100%;
 }
 
+#uncategorizedList.settings-list li {
+  justify-content: flex-start;
+}
+
 .bulk-domain-details {
   color: var(--text-color-secondary);
-  margin-left: var(--spacing-sm);
+  margin-left: auto;
+  padding-left: var(--spacing-sm);
+  white-space: nowrap;
 }
 
 @media (max-width: 1050px) {
@@ -495,7 +512,7 @@ button.cancel-btn:hover {
 
 button.export-button {
   background-color: var(--bg-button-info);
-  color: white;
+  color: var(--text-color-warning-button);
   font-size: var(--font-size-sm);
   padding: var(--spacing-sm) var(--spacing-md);
 }
@@ -873,6 +890,36 @@ button.export-button:hover {
   display: flex;
   align-items: center;
   gap: var(--spacing-sm);
+}
+.stats-controls > div {
+  flex-wrap: wrap;
+}
+.stats-controls > div > label {
+  margin-bottom: 0;
+  white-space: nowrap;
+}
+.stats-controls #dateRangeSelect {
+  width: auto;
+  min-width: 190px;
+}
+.custom-range-inputs {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm) var(--spacing-md);
+}
+.custom-range-inputs label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  margin-bottom: 0;
+  white-space: nowrap;
+}
+.custom-range-inputs input[type='date'] {
+  width: auto;
+}
+.custom-range-inputs[hidden] {
+  display: none;
 }
 .stats-dashboard {
   display: flex;
@@ -1735,6 +1782,9 @@ button.action-button.secondary:hover {
   border-top: 1px solid var(--border-color-light);
   line-height: 1.3;
 }
+.attribution-footer a {
+  color: var(--text-color-link);
+}
 
 @keyframes fadeIn {
   from {
@@ -1887,8 +1937,8 @@ button.action-button.secondary:hover {
     --bg-selected-row: #004080;
     --bg-button-primary: #0a84ff;
     --bg-button-primary-hover: #339cff;
-    --bg-button-secondary: #8e8e93;
-    --bg-button-secondary-hover: #a0a0a5;
+    --bg-button-secondary: #58585a;
+    --bg-button-secondary-hover: #6c6c6e;
     --bg-button-success: #30d158;
     --bg-button-success-hover: #5ae07c;
     --bg-button-danger: #ff453a;

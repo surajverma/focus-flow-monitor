@@ -105,6 +105,9 @@ function queryUIElements() {
   UIElements.ruleDayCheckboxes = document.querySelectorAll('.add-rule-form input[name="ruleDay"]');
 
   UIElements.dateRangeSelect = document.getElementById('dateRangeSelect');
+  UIElements.customRangeInputs = document.getElementById('customRangeInputs');
+  UIElements.customRangeStart = document.getElementById('customRangeStart');
+  UIElements.customRangeEnd = document.getElementById('customRangeEnd');
   UIElements.statsPeriodSpans = document.querySelectorAll('.stats-period');
   UIElements.domainPaginationDiv = document.getElementById('domainPagination');
   UIElements.domainPrevBtn = document.getElementById('domainPrevBtn');

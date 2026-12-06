@@ -665,7 +665,15 @@ function renderChart(data, periodLabel = 'Selected Period', viewMode = 'domain')
         responsive: true,
         maintainAspectRatio: false,
         plugins: {
-          legend: { position: 'right', labels: { boxWidth: 12, padding: 15 } },
+          legend: {
+            position: 'right',
+            labels: {
+              boxWidth: 12,
+              padding: 15,
+              // Follow the page theme so legend text stays readable in dark mode.
+              color: getComputedStyle(document.body).getPropertyValue('--text-color-secondary').trim() || undefined,
+            },
+          },
           title: { display: false },
           tooltip: {
             callbacks: {
@@ -891,7 +899,7 @@ function populatePomodoroSettingsInputs(settings) {
   UIElements.pomodoroSessionsInput.value = currentSessions;
 }
 
-async function displayPomodoroStats(periodLabel = 'Today', noDataForMainStats = false) {
+async function displayPomodoroStats(periodLabel = 'Today', noDataForMainStats = false, rangeKey = '') {
   console.log(
     `[DEBUG Pomodoro UI - ENTRY] displayPomodoroStats called. periodLabel: "${periodLabel}", noDataForMainStats: ${noDataForMainStats}`
   );
@@ -913,7 +921,8 @@ async function displayPomodoroStats(periodLabel = 'Today', noDataForMainStats = 
 
   console.log(`[DEBUG Pomodoro UI - POST UI CHECK] AppState.selectedDateStr: "${AppState.selectedDateStr}"`);
 
-  const isMultiDayRangeLabel = periodLabel === 'This Week' || periodLabel === 'This Month';
+  const isMultiDayRangeLabel =
+    periodLabel === 'This Week' || periodLabel === 'This Month' || Boolean(getSelectedDaysPeriod(rangeKey));
   console.log(`[DEBUG Pomodoro UI] isMultiDayRangeLabel: ${isMultiDayRangeLabel} for periodLabel: "${periodLabel}"`);
 
   if (noDataForMainStats && isMultiDayRangeLabel) {
@@ -931,7 +940,16 @@ async function displayPomodoroStats(periodLabel = 'Today', noDataForMainStats = 
       Object.keys(allDailyStats).length > 0 ? JSON.parse(JSON.stringify(allDailyStats)) : '{}'
     );
 
-    if (periodLabel === 'Today') {
+    const selectedDaysPeriod = getSelectedDaysPeriod(rangeKey);
+    if (selectedDaysPeriod) {
+      for (const dateStr of selectedDaysPeriod.dateStrings) {
+        const dailyStat = allDailyStats[dateStr];
+        if (dailyStat) {
+          statsToDisplay.workSessions += dailyStat.workSessions || 0;
+          statsToDisplay.totalWorkTime += dailyStat.totalWorkTime || 0;
+        }
+      }
+    } else if (periodLabel === 'Today') {
       const todayStr =
         typeof getCurrentDateString === 'function' ? getCurrentDateString() : new Date().toISOString().split('T')[0];
       statsToDisplay = allDailyStats[todayStr] || { workSessions: 0, totalWorkTime: 0 };
@@ -1045,6 +1063,8 @@ function updateItemDetailDisplay(isInitialCall = false) {
   if (UIElements.dateRangeSelect.value === '' && AppState.selectedDateStr) {
     currentPeriodLabel =
       typeof formatDisplayDate === 'function' ? formatDisplayDate(AppState.selectedDateStr) : AppState.selectedDateStr;
+  } else if (getSelectedDaysPeriod(UIElements.dateRangeSelect.value)) {
+    currentPeriodLabel = getSelectedDaysPeriod(UIElements.dateRangeSelect.value).label;
   } else if (UIElements.dateRangeSelect.value) {
     currentPeriodLabel =
       UIElements.dateRangeSelect.options[UIElements.dateRangeSelect.selectedIndex]?.text || AppState.selectedDateStr;

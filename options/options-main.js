@@ -456,7 +456,7 @@ function updateDisplayForSelectedRangeUI(isDuringInitialLoad = false, { preserve
 
   let dataFetchKey = selectedRangeValue;
   let displayLabelKey = selectedRangeValue;
-  let isRangeView = ['week', 'month', 'all'].includes(selectedRangeValue);
+  let isRangeView = STATS_RANGE_VIEW_KEYS.includes(selectedRangeValue);
 
   if (selectedRangeValue === '' && AppState.selectedDateStr) {
     dataFetchKey = AppState.selectedDateStr;
@@ -470,7 +470,8 @@ function updateDisplayForSelectedRangeUI(isDuringInitialLoad = false, { preserve
     isRangeView = false;
   }
 
-  const showLoader = ['week', 'month', 'all'].includes(dataFetchKey);
+  syncCustomRangeInputs();
+  const showLoader = STATS_RANGE_VIEW_KEYS.includes(dataFetchKey);
 
   if (showLoader && loader) {
     loader.style.display = 'block';
@@ -512,7 +513,7 @@ function updateDisplayForSelectedRangeUI(isDuringInitialLoad = false, { preserve
       const noDataForPeriod =
         Object.keys(domainData).length === 0 && Object.keys(categoryData).length === 0 && !isRangeView;
       if (typeof displayPomodoroStats === 'function') {
-        displayPomodoroStats(label, noDataForPeriod);
+        displayPomodoroStats(label, noDataForPeriod, dataFetchKey);
       }
 
       if (typeof updateItemDetailDisplay === 'function') {
@@ -524,7 +525,7 @@ function updateDisplayForSelectedRangeUI(isDuringInitialLoad = false, { preserve
       updateStatsDisplay({}, {}, label, AppState.selectedDateStr, isRangeView);
       updateInsightsBanner(label, {}, {});
       if (typeof displayPomodoroStats === 'function') {
-        displayPomodoroStats(label, true);
+        displayPomodoroStats(label, true, dataFetchKey);
       }
       if (typeof updateItemDetailDisplay === 'function') {
         console.log('[Options Main] Calling updateItemDetailDisplay after error in main stats.');
@@ -625,11 +626,15 @@ function updateStatsDisplay(
         } else if (selectedRangeValue === 'month') {
           const today = new Date();
           numberOfDaysInRange = today.getDate();
+        } else if (selectedRangeValue === 'calendarMonth' || selectedRangeValue === 'customRange') {
+          numberOfDaysInRange = getSelectedDaysPeriod(selectedRangeValue).elapsedDays;
         } else if (selectedRangeValue === 'all') {
           numberOfDaysInRange = Object.keys(AppState.dailyDomainData).length;
         }
         const daySuffix = (n) => (n === 1 ? 'day' : 'days');
-        if (numberOfDaysInRange > 0) {
+        if (getSelectedDaysPeriod(selectedRangeValue) && totalSecondsForRange === 0 && numberOfDaysInRange > 0) {
+          averageTimeText = 'No history for this period. History older than the retention setting is deleted.';
+        } else if (numberOfDaysInRange > 0) {
           let avgSecondsPerDay;
           let formattedDisplayTime;
           if (totalSecondsForRange === 0) {
@@ -769,6 +774,65 @@ function renderChartForSelectedDateUI() {
   }
 }
 
+// Period keys that combine several days (as opposed to a single day).
+const STATS_RANGE_VIEW_KEYS = ['week', 'month', 'calendarMonth', 'customRange', 'all'];
+
+// The whole month currently shown in the calendar, used by the "Calendar Month" period.
+function getCalendarMonthPeriod() {
+  const shownDate = AppState.calendarDate || new Date();
+  const year = shownDate.getFullYear();
+  const monthIndex = shownDate.getMonth();
+  const period = getMonthPeriod(year, monthIndex);
+  period.label = new Date(year, monthIndex, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+  return period;
+}
+
+// Show the From/To inputs only for "Custom Range", filling them with this month so far the first time.
+function syncCustomRangeInputs() {
+  const { customRangeInputs, customRangeStart, customRangeEnd, dateRangeSelect } = UIElements;
+  if (!customRangeInputs || !customRangeStart || !customRangeEnd) return;
+  const isCustom = dateRangeSelect?.value === 'customRange';
+  customRangeInputs.hidden = !isCustom;
+  if (!isCustom) return;
+  const today = new Date();
+  const todayStr = formatDate(today);
+  if (!customRangeStart.value) customRangeStart.value = formatDate(new Date(today.getFullYear(), today.getMonth(), 1));
+  if (!customRangeEnd.value || customRangeEnd.value > todayStr) customRangeEnd.value = todayStr;
+  if (customRangeStart.value > customRangeEnd.value) customRangeStart.value = customRangeEnd.value;
+  customRangeStart.max = customRangeEnd.value;
+  customRangeEnd.min = customRangeStart.value;
+  customRangeEnd.max = todayStr;
+}
+
+// Every day from the "Custom Range" From date to its To date.
+function getCustomRangePeriod() {
+  syncCustomRangeInputs();
+  const startStr = UIElements.customRangeStart?.value;
+  const endStr = UIElements.customRangeEnd?.value;
+  if (!startStr || !endStr)
+    return { dateStrings: [], elapsedDays: 0, label: 'Custom Range', fileLabel: 'custom_range' };
+  const start = new Date(startStr + 'T00:00:00');
+  const end = new Date(endStr + 'T00:00:00');
+  const period = getDateRangePeriod(start, end);
+  const sameYear = start.getFullYear() === end.getFullYear();
+  const startText = start.toLocaleDateString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    ...(sameYear ? {} : { year: 'numeric' }),
+  });
+  const endText = end.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+  period.label = `${startText} - ${endText}`;
+  period.fileLabel = `${startStr}_to_${endStr}`;
+  return period;
+}
+
+// The days making up a multi-day period that is not relative to today, or null for other periods.
+function getSelectedDaysPeriod(rangeKey) {
+  if (rangeKey === 'calendarMonth') return getCalendarMonthPeriod();
+  if (rangeKey === 'customRange') return getCustomRangePeriod();
+  return null;
+}
+
 function getFilteredDataForRange(range, isSpecificDate = false) {
   let initialDomainData = {};
   let initialCategoryData = {};
@@ -809,6 +873,19 @@ function getFilteredDataForRange(range, isSpecificDate = false) {
       for (let day = 1; day <= daysInCurrentMonthSoFar; day++) {
         const date = new Date(y, m, day);
         const dateStr = typeof formatDate === 'function' ? formatDate(date) : new Date().toISOString().split('T')[0];
+        const dF = AppState.dailyDomainData[dateStr];
+        if (dF) {
+          for (const d in dF) initialDomainData[d] = (initialDomainData[d] || 0) + dF[d];
+        }
+        const cF = AppState.dailyCategoryData[dateStr];
+        if (cF) {
+          for (const c in cF) initialCategoryData[c] = (initialCategoryData[c] || 0) + cF[c];
+        }
+      }
+    } else if (range === 'calendarMonth' || range === 'customRange') {
+      const daysPeriod = getSelectedDaysPeriod(range);
+      periodLabel = daysPeriod.label;
+      for (const dateStr of daysPeriod.dateStrings) {
         const dF = AppState.dailyDomainData[dateStr];
         if (dF) {
           for (const d in dF) initialDomainData[d] = (initialDomainData[d] || 0) + dF[d];
@@ -1134,6 +1211,9 @@ function setupEventListeners() {
 
     if (UIElements.dateRangeSelect)
       UIElements.dateRangeSelect.addEventListener('change', () => updateDisplayForSelectedRangeUI(false)); // Pass false
+    [UIElements.customRangeStart, UIElements.customRangeEnd].forEach((input) =>
+      input?.addEventListener('change', () => updateDisplayForSelectedRangeUI(false))
+    );
     if (UIElements.domainPrevBtn && typeof handleDomainPrev === 'function')
       UIElements.domainPrevBtn.addEventListener('click', handleDomainPrev);
     if (UIElements.domainNextBtn && typeof handleDomainNext === 'function')

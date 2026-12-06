@@ -298,6 +298,7 @@ function renderExclusions(exclusions) {
       const item = document.createElement('li');
       const remove = document.createElement('button');
       remove.type = 'button';
+      remove.className = 'delete-btn';
       remove.textContent = 'Remove';
       remove.addEventListener('click', async () => {
         const next = { ...exclusions };
@@ -413,7 +414,8 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('saveProfileBtn')?.addEventListener('click', saveProfileFromForm);
   document.getElementById('addExclusionBtn')?.addEventListener('click', async () => {
     const input = document.getElementById('exclusionDomainInput');
-    const domain = normalizeDomain(input?.value.trim());
+    // Exclusions match exact domains, so drop a leading "*." that would otherwise never match.
+    const domain = normalizeDomain(input?.value.trim().replace(/^\*\.?/, ''));
     if (!domain) return;
     const result = await browser.storage.local.get('trackingExclusions');
     await browser.storage.local.set({ trackingExclusions: { ...(result.trackingExclusions || {}), [domain]: true } });
@@ -444,7 +446,10 @@ document.addEventListener('DOMContentLoaded', () => {
     featureStatus('weeklySummaryStatus', 'Rule status saved.');
   });
   browser.storage.onChanged?.addListener((changes, areaName) => {
-    if (areaName !== 'local' || !changes.rules) return;
+    if (areaName !== 'local') return;
+    // Keep the exclusions list in step with changes made elsewhere, e.g. the popup's "Do Not Track" button.
+    if (changes.trackingExclusions) renderExclusions(changes.trackingExclusions.newValue || {});
+    if (!changes.rules) return;
     AppState.rules = Array.isArray(changes.rules.newValue) ? changes.rules.newValue : [];
     populateRuleList();
   });
