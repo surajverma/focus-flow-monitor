@@ -21,10 +21,10 @@ async function initCurrentSiteActions() {
       : null;
   };
 
-  const addButton = (label, handler, { disabled = false } = {}) => {
+  const addButton = (label, handler, { disabled = false, secondary = false } = {}) => {
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'site-action-button';
+    button.className = secondary ? 'site-action-button secondary' : 'site-action-button';
     button.textContent = label;
     button.disabled = disabled;
 
@@ -49,6 +49,7 @@ async function initCurrentSiteActions() {
     categoryElement.textContent = '';
     controls.replaceChildren();
     addButton('Block This Site', null, { disabled: true });
+    addButton('Do Not Track This Site', null, { disabled: true, secondary: true });
     return;
   }
   domainElement.textContent = domain;
@@ -120,8 +121,32 @@ async function initCurrentSiteActions() {
     controls.appendChild(link);
   };
 
+  // Same shape as the options page: { [domain]: true }, keyed by the normalized domain the tracker uses.
+  const addTrackingToggle = (exclusions) => {
+    const isExcluded = Object.hasOwn(exclusions, domain);
+    addButton(
+      isExcluded ? 'Resume Tracking' : 'Do Not Track This Site',
+      async () => {
+        const latest = await browser.storage.local.get('trackingExclusions');
+        const nextExclusions = { ...(latest.trackingExclusions || {}) };
+        if (isExcluded) delete nextExclusions[domain];
+        else nextExclusions[domain] = true;
+        await browser.storage.local.set({ trackingExclusions: nextExclusions });
+        await browser.runtime.sendMessage({ action: 'trackingExclusionsUpdated' });
+        setStatus(isExcluded ? 'Tracking resumed ✓' : 'Not tracking this site ✓');
+        await renderAction();
+      },
+      { secondary: true }
+    );
+  };
+
   const renderAction = async () => {
-    const result = await browser.storage.local.get(['rules', 'categories', 'categoryAssignments']);
+    const result = await browser.storage.local.get([
+      'rules',
+      'categories',
+      'categoryAssignments',
+      'trackingExclusions',
+    ]);
     const rules = Array.isArray(result.rules) ? result.rules : [];
     const isBlocked = rules.some(isPopupDomainBlock);
     renderCategory(Array.isArray(result.categories) ? result.categories : [], result.categoryAssignments || {});
@@ -134,6 +159,7 @@ async function initCurrentSiteActions() {
         await saveRules(nextRules, 'Unblocked ✓');
         await renderAction();
       });
+      addTrackingToggle(result.trackingExclusions || {});
       addManageRulesLink();
     } else {
       addButton('Block This Site', async () => {
@@ -151,6 +177,7 @@ async function initCurrentSiteActions() {
         await saveRules([...currentRules, rule], 'Blocked ✓');
         await renderAction();
       });
+      addTrackingToggle(result.trackingExclusions || {});
     }
   };
 

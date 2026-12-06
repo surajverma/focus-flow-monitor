@@ -1009,16 +1009,26 @@ function handleDomainNext() {
   }
 }
 function handlePrevMonth() {
+  AppState.calendarDate.setDate(1); // Avoid skipping a month from the 29th-31st
   AppState.calendarDate.setMonth(AppState.calendarDate.getMonth() - 1);
   if (typeof renderCalendar === 'function')
     renderCalendar(AppState.calendarDate.getFullYear(), AppState.calendarDate.getMonth());
   if (typeof highlightSelectedCalendarDay === 'function') highlightSelectedCalendarDay(AppState.selectedDateStr);
+  refreshStatsIfCalendarMonthSelected();
 }
 function handleNextMonth() {
+  AppState.calendarDate.setDate(1); // Avoid skipping a month from the 29th-31st
   AppState.calendarDate.setMonth(AppState.calendarDate.getMonth() + 1);
   if (typeof renderCalendar === 'function')
     renderCalendar(AppState.calendarDate.getFullYear(), AppState.calendarDate.getMonth());
   if (typeof highlightSelectedCalendarDay === 'function') highlightSelectedCalendarDay(AppState.selectedDateStr);
+  refreshStatsIfCalendarMonthSelected();
+}
+// The "Calendar Month" period follows the calendar, so refresh the stats when the month changes.
+function refreshStatsIfCalendarMonthSelected() {
+  if (UIElements.dateRangeSelect?.value === 'calendarMonth' && typeof updateDisplayForSelectedRangeUI === 'function') {
+    updateDisplayForSelectedRangeUI(false);
+  }
 }
 
 function handleCalendarMouseOver(event) {
@@ -1046,6 +1056,10 @@ function handleExportCsv() {
   } else if (selectedRangeOption === '') {
     rangeToProcess = 'today';
     labelForFilename = 'Today';
+  } else if (selectedRangeOption === 'calendarMonth') {
+    labelForFilename = getCalendarMonthPeriod().label;
+  } else if (selectedRangeOption === 'customRange') {
+    labelForFilename = getCustomRangePeriod().fileLabel;
   }
   const { domainData } = getFilteredDataForRange(rangeToProcess, /^\d{4}-\d{2}-\d{2}$/.test(rangeToProcess));
   if (!domainData || Object.keys(domainData).length === 0) {

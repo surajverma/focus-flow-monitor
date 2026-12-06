@@ -46,8 +46,14 @@
                   <option value="today" selected>Today</option>
                   <option value="week">This Week</option>
                   <option value="month">This Month</option>
+                  <option value="calendarMonth">Calendar Month</option>
                   <option value="all">All Time</option>
+                  <option value="customRange">Custom Range</option>
                 </select>
+                <span id="customRangeInputs" class="custom-range-inputs" hidden>
+                  <label>From <input type="date" id="customRangeStart" /></label>
+                  <label>To <input type="date" id="customRangeEnd" /></label>
+                </span>
               </div>
               <div><button id="exportCsvBtn" class="export-button">Export to CSV</button></div>
             </div>
@@ -194,7 +200,7 @@
             <div class="form-inline">
               <label for="uncategorizedCategorySelect">Assign to:</label>
               <select id="uncategorizedCategorySelect"></select>
-              <button id="assignUncategorizedBtn" class="action-button">Assign Selected</button>
+              <button id="assignUncategorizedBtn" class="action-button primary">Assign Selected</button>
             </div>
             <ul
               id="uncategorizedList"
@@ -668,7 +674,7 @@
             <div class="form-inline">
               <label for="exclusionDomainInput">Domain:</label>
               <input id="exclusionDomainInput" type="text" placeholder="example.com" />
-              <button id="addExclusionBtn" class="action-button">Add Exclusion</button>
+              <button id="addExclusionBtn" class="action-button primary">Add Exclusion</button>
             </div>
             <ul id="exclusionList" class="settings-list"></ul>
             <div id="privacySummary" class="status-message" aria-live="polite"></div>
@@ -684,7 +690,7 @@
                 inputmode="url"
                 placeholder="example.com or https://example.com/path"
               />
-              <button id="testRuleBtn" class="action-button">Test URL</button>
+              <button id="testRuleBtn" class="action-button primary">Test URL</button>
             </div>
             <div id="ruleTesterResult" class="status-message" aria-live="polite"></div>
           </section>
@@ -808,6 +814,7 @@
     </p>
     <script src="../libs/chart.umd.js"></script>
     <script src="../src/core/domain-matcher.js"></script>
+    <script src="../src/core/time-periods.js"></script>
     <script src="../src/core/categories.js"></script>
     <script src="../src/core/rules.js"></script>
     <script src="../src/core/schedules.js"></script>
