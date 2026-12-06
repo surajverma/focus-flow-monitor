@@ -305,8 +305,6 @@ function renderExclusions(exclusions) {
         delete next[domain];
         await browser.storage.local.set({ trackingExclusions: next });
         await browser.runtime.sendMessage({ action: 'trackingExclusionsUpdated' });
-        if (typeof loadAllData === 'function') await loadAllData();
-        if (typeof updateDisplayForSelectedRangeUI === 'function') updateDisplayForSelectedRangeUI(false);
         await loadFeatureData();
       });
       item.append(domain, remove);
@@ -420,8 +418,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const result = await browser.storage.local.get('trackingExclusions');
     await browser.storage.local.set({ trackingExclusions: { ...(result.trackingExclusions || {}), [domain]: true } });
     await browser.runtime.sendMessage({ action: 'trackingExclusionsUpdated' });
-    if (typeof loadAllData === 'function') await loadAllData();
-    if (typeof updateDisplayForSelectedRangeUI === 'function') updateDisplayForSelectedRangeUI(false);
     input.value = '';
     await loadFeatureData();
   });
@@ -448,7 +444,17 @@ document.addEventListener('DOMContentLoaded', () => {
   browser.storage.onChanged?.addListener((changes, areaName) => {
     if (areaName !== 'local') return;
     // Keep the exclusions list in step with changes made elsewhere, e.g. the popup's "Do Not Track" button.
-    if (changes.trackingExclusions) renderExclusions(changes.trackingExclusions.newValue || {});
+    // Also reload the dashboard, which leaves excluded sites out.
+    if (changes.trackingExclusions) {
+      renderExclusions(changes.trackingExclusions.newValue || {});
+      if (typeof loadAllData === 'function') {
+        loadAllData()
+          .then(() => {
+            if (typeof updateDisplayForSelectedRangeUI === 'function') updateDisplayForSelectedRangeUI(false);
+          })
+          .catch((error) => console.error('[Options] Could not refresh after exclusion change:', error));
+      }
+    }
     if (!changes.rules) return;
     AppState.rules = Array.isArray(changes.rules.newValue) ? changes.rules.newValue : [];
     populateRuleList();

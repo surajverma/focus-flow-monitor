@@ -159,6 +159,7 @@ function getDateRangePeriod(startDate, endDate, now) {
     dateStrings.push(getDateString(day.getTime()));
     if (day.getTime() <= todayStart) elapsedDays++;
     day.setDate(day.getDate() + 1);
+    day.setHours(0, 0, 0, 0); // Back to midnight in case a clock change moved it
   }
   return { dateStrings, elapsedDays };
 }

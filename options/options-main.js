@@ -671,6 +671,8 @@ function updateStatsDisplay(
 
     const chartDataView = AppState.currentChartViewMode === 'domain' ? currentDomainData : currentCategoryData;
     const chartLabelForRender = label;
+    // renderChart refills this for the new period; clear it so an empty period never shows the last one's list.
+    AppState.tempChartOtherDomainsData = [];
     const hasSignificantData = Object.values(chartDataView).some((time) => time > 0.1);
 
     const dashboardTab = document.getElementById('dashboardTab');

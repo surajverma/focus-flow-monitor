@@ -696,6 +696,20 @@ browser.runtime.onMessage.addListener((request, sender, sendResponse) => {
       }
       return;
     }
+    if (request.action === 'trackingExclusionsUpdated') {
+      // Save the open interval under the old exclusions first, so time from before the change
+      // is counted (or left out) as it was then, and tracking restarts from now.
+      await new Promise((resolve) => {
+        eventQueue.push(async () => {
+          try {
+            await updateTrackingStateImplementation('exclusions-updated');
+          } finally {
+            resolve();
+          }
+        });
+        processStateUpdateQueue();
+      });
+    }
     if (
       request.action === 'categoriesUpdated' ||
       request.action === 'rulesUpdated' ||

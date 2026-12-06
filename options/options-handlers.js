@@ -1009,6 +1009,7 @@ function handleDomainNext() {
   }
 }
 function handlePrevMonth() {
+  AppState.calendarDate.setDate(1); // Avoid skipping a month from the 29th-31st
   AppState.calendarDate.setMonth(AppState.calendarDate.getMonth() - 1);
   if (typeof renderCalendar === 'function')
     renderCalendar(AppState.calendarDate.getFullYear(), AppState.calendarDate.getMonth());
@@ -1016,6 +1017,7 @@ function handlePrevMonth() {
   refreshStatsIfCalendarMonthSelected();
 }
 function handleNextMonth() {
+  AppState.calendarDate.setDate(1); // Avoid skipping a month from the 29th-31st
   AppState.calendarDate.setMonth(AppState.calendarDate.getMonth() + 1);
   if (typeof renderCalendar === 'function')
     renderCalendar(AppState.calendarDate.getFullYear(), AppState.calendarDate.getMonth());
